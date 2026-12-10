@@ -637,6 +637,7 @@ p.lede{ font-size:18px; line-height:1.65; color:var(--text-soft); max-width:100%
           <li><span class="bullet"></span><span>Qual a titulação de cada avaliador?</span></li>
           <li><span class="bullet"></span><span>Quais avaliadores estão aptos a serem convocados na data?</span></li>
           <li><span class="bullet"></span><span>Quais avaliadores possuem potencial conflito de interesse com o proponente da proposta?</span></li>
+          <li><span class="bullet"></span><span>Quais avaliadores possuem as competências necessárias para avaliar a proposta?</span></li>
           <li><span class="bullet"></span><span>Qual a taxa de cumprimento de prazo no histórico de cada avaliador?</span></li>
           <li><span class="bullet"></span><span>Quais convites estão pendentes de resposta e qual seu prazo?</span></li>
           <li><span class="bullet"></span><span>Quais avaliadores são recomendáveis para a proposta?</span></li>
@@ -702,11 +703,11 @@ p.lede{ font-size:18px; line-height:1.65; color:var(--text-soft); max-width:100%
 
   <!-- SLIDE 10C — INSTITUIÇÕES · APLICAÇÃO -->
   <section class="slide" data-section="Instituições · Aplicação" data-icon="🖥️">
-      <div class="slide-inner pin-bottom">
+      <div class="slide-inner pin-bottom" style="overflow:hidden;">
         <h1 class="slide-title">Instituições</h1>
         <h2 class="slide-subtitle">Aplicação</h2>
-        <div class="center-wrap" style="align-items:stretch;">
-          <div class="app-mock-wrapper">
+        <div class="center-wrap" style="align-items:stretch; min-height:0;">
+          <div class="app-mock-wrapper" style="min-height:0; overflow-y:auto;">
             <div class="app-mock">
               <div class="crumb">Instituição &nbsp;&gt;&nbsp; <b>Criar Instituição</b></div>
               <div class="head-row">
@@ -811,7 +812,7 @@ p.lede{ font-size:18px; line-height:1.65; color:var(--text-soft); max-width:100%
 
   <!-- SLIDE 13 — COMPETÊNCIAS (Lattes) -->
   <section class="slide" data-section="Competências · Lattes" data-icon="🖥️">
-      <div class="slide-inner pin-bottom">
+      <div class="slide-inner pin-bottom" style="height:82vh;">
         <h1 class="slide-title">Competências</h1>
         <h2 class="slide-subtitle">Informações extraídas do Lattes</h2>
         <div class="center-wrap" style="flex-direction:column; align-items:stretch;">
@@ -936,12 +937,25 @@ p.lede{ font-size:18px; line-height:1.65; color:var(--text-soft); max-width:100%
 
   // wheel (debounced)
   var wheelLock = false;
-  function scrollableSlideInner(target, deltaY){
-    var el = target.closest ? target.closest('.slide-inner') : null;
+  function canScrollEl(el, deltaY){
     if(!el) return false;
     if(el.scrollHeight <= el.clientHeight + 1) return false;
     if(deltaY > 0){ return el.scrollTop + el.clientHeight < el.scrollHeight - 1; }
     return el.scrollTop > 1;
+  }
+  function scrollableSlideInner(target, deltaY){
+    if(!target || !target.closest) return false;
+    var slideInner = target.closest('.slide-inner');
+    if(!slideInner) return false;
+    // check the nearest scrollable ancestor within the active slide (e.g. .app-mock-wrapper),
+    // falling back to the slide-inner itself
+    var el = target.nodeType === 1 ? target : target.parentElement;
+    while(el && el !== slideInner.parentElement){
+      if(canScrollEl(el, deltaY)) return true;
+      if(el === slideInner) break;
+      el = el.parentElement;
+    }
+    return false;
   }
   document.addEventListener('wheel', function(e){
     if(scrollableSlideInner(e.target, e.deltaY)) return;
