@@ -129,6 +129,21 @@ p.lede{ font-size:18px; line-height:1.65; color:var(--text-soft); max-width:100%
 .blink{ animation: blink 1.1s steps(1) infinite; }
 @keyframes blink{ 50%{opacity:0;} }
 
+/* ===== section divider (title-only slide, centered) ===== */
+.slide-divider{ align-self:center; margin-top:-48px; }
+.divider{
+  position:relative;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; min-height:62vh;
+}
+.divider h1.slide-title{
+  font-size:clamp(2.2rem, 4.2vw, 3.2rem); margin:0 0 14px; text-align:center;
+}
+.divider h2.slide-subtitle{
+  border-bottom:none; padding-bottom:0; margin:0; text-align:center;
+  font-size:clamp(1.05rem, 1.6vw, 1.3rem);
+}
+
 /* ===== topics: stacked text items, one below another — no card, no badge ===== */
 .topics{ display:flex; flex-direction:column; gap:18px; margin-top:12px; }
 .topic{ padding-bottom:18px; border-bottom:1px solid rgba(130,150,200,.18); }
@@ -554,7 +569,7 @@ p.lede{ font-size:18px; line-height:1.65; color:var(--text-soft); max-width:100%
         <h2 class="slide-subtitle">PPGI, entre 2016 e 2025</h2>
         <div class="center-wrap">
           <div class="stat-hero">
-            <div class="stat-block" style="text-align:center;"><div class="tile"><div class="stat-num">43</div></div><div class="stat-label">projetos financiados (2016–2025)</div></div>
+            <div class="stat-block" style="text-align:center;"><div class="tile"><div class="stat-num">43</div></div><div class="stat-label">projetos financiados</div></div>
             <div class="stat-block" style="text-align:center;"><div class="tile"><div class="stat-num">17</div></div><div class="stat-label">docentes diferentes credenciados no PPGI</div></div>
             <div class="stat-block" style="text-align:center;"><div class="tile"><div class="stat-num">R$10,1M</div></div><div class="stat-label">somados em financiamento</div></div>
           </div>
@@ -608,6 +623,24 @@ p.lede{ font-size:18px; line-height:1.65; color:var(--text-soft); max-width:100%
         <div class="req-card">
           <div><h3>Vínculo institucional</h3><p>Estar vinculado a uma Instituição Científica, Tecnológica e de Inovação (ICT), universidade ou instituto de pesquisa. Para evitar conflito de interesses e endogenia, a Fapes prioriza avaliadores de fora do Espírito Santo.</p></div>
         </div>
+      </div>
+  </section>
+
+  <!-- SLIDE 9.1 — QUESTÕES DE COMPETÊNCIA -->
+  <section class="slide" data-section="Questões de Competência" data-icon="🧩">
+      <div class="slide-inner">
+        <h1 class="slide-title">Questões de competência</h1>
+        <h2 class="slide-subtitle">Requisitos funcionais da ontologia</h2>
+        <ul class="list-clean">
+          <li><span class="bullet"></span><span>Quais avaliadores atendem ao critério de residir fora do Espírito Santo?</span></li>
+          <li><span class="bullet"></span><span>Quais avaliadores são especialistas em determinada área do conhecimento?</span></li>
+          <li><span class="bullet"></span><span>Qual a titulação de cada avaliador?</span></li>
+          <li><span class="bullet"></span><span>Quais avaliadores estão aptos a serem convocados na data?</span></li>
+          <li><span class="bullet"></span><span>Quais avaliadores possuem potencial conflito de interesse com o proponente da proposta?</span></li>
+          <li><span class="bullet"></span><span>Qual a taxa de cumprimento de prazo no histórico de cada avaliador?</span></li>
+          <li><span class="bullet"></span><span>Quais convites estão pendentes de resposta e qual seu prazo?</span></li>
+          <li><span class="bullet"></span><span>Quais avaliadores são recomendáveis para a proposta?</span></li>
+        </ul>
       </div>
   </section>
 
@@ -903,7 +936,15 @@ p.lede{ font-size:18px; line-height:1.65; color:var(--text-soft); max-width:100%
 
   // wheel (debounced)
   var wheelLock = false;
+  function scrollableSlideInner(target, deltaY){
+    var el = target.closest ? target.closest('.slide-inner') : null;
+    if(!el) return false;
+    if(el.scrollHeight <= el.clientHeight + 1) return false;
+    if(deltaY > 0){ return el.scrollTop + el.clientHeight < el.scrollHeight - 1; }
+    return el.scrollTop > 1;
+  }
   document.addEventListener('wheel', function(e){
+    if(scrollableSlideInner(e.target, e.deltaY)) return;
     if(wheelLock) return;
     if(Math.abs(e.deltaY) < 24) return;
     wheelLock = true;
@@ -1041,7 +1082,7 @@ p.lede{ font-size:18px; line-height:1.65; color:var(--text-soft); max-width:100%
   function initDrag(id){
     var st = getState(id);
     var wrap = st.wrap;
-    var dragging = false, startX = 0, startY = 0, startTx = 0, startTy = 0;
+    var dragging = false, moved = false, startX = 0, startY = 0, startTx = 0, startTy = 0;
 
     wrap.addEventListener('wheel', function(e){
       e.preventDefault();
@@ -1051,6 +1092,7 @@ p.lede{ font-size:18px; line-height:1.65; color:var(--text-soft); max-width:100%
 
     wrap.addEventListener('pointerdown', function(e){
       dragging = true;
+      moved = false;
       wrap.classList.add('panning');
       startX = e.clientX; startY = e.clientY;
       startTx = st.tx; startTy = st.ty;
@@ -1061,18 +1103,23 @@ p.lede{ font-size:18px; line-height:1.65; color:var(--text-soft); max-width:100%
     });
     wrap.addEventListener('pointermove', function(e){
       if(!dragging) return;
+      if(Math.abs(e.clientX - startX) > 4 || Math.abs(e.clientY - startY) > 4){ moved = true; }
       st.tx = startTx + (e.clientX - startX);
       st.ty = startTy + (e.clientY - startY);
       clampPan(st);
       apply(st);
     });
     function endDrag(e){
+      var wasDragging = dragging;
+      var wasClick = wasDragging && !moved;
       dragging = false;
       wrap.classList.remove('panning');
+      if (wasClick && e && e.type === 'pointerup' && window.openLightbox){
+        window.openLightbox(st.img.src);
+      }
     }
     wrap.addEventListener('pointerup', endDrag);
-    wrap.addEventListener('pointerleave', endDrag);
-    wrap.addEventListener('dblclick', function(){ window.zpReset(id); });
+    wrap.addEventListener('pointerleave', function(e){ dragging = false; wrap.classList.remove('panning'); });
   }
 
   function setupWrap(id){
